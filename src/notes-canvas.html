@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notes Canvas · Notepad Library</title>
+  <link rel="stylesheet" href="notes-canvas.css">
+</head>
+<body>
+  <header>
+    <h1>Notes Canvas</h1>
+    <button id="addSticky" type="button">+ Sticky note</button>
+    <input id="search" type="search" aria-label="Search notes and sources" placeholder="Search notes and sources">
+    <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+    <button id="reset" type="button" title="Reset canvas view">100%</button>
+    <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+  </header>
+  <main id="viewport" tabindex="0" aria-label="Notes canvas. Drag the background or use arrow keys to pan.">
+    <div id="plane"></div>
+    <p id="empty" role="status" hidden></p>
+  </main>
+  <script src="app-dialogs.js"></script>
+  <script src="notepad-sidebar.js"></script>
+  <script src="notes-canvas.js"></script>
+</body>
+</html>

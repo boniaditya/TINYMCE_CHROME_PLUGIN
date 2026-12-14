@@ -28,6 +28,9 @@ a {
   padding: 16px;
 }
 
+body.library-home { width: auto; }
+.library-home .notes { max-width: 860px; margin-inline: auto; }
+
 .notes__header {
   align-items: center;
   display: flex;
@@ -97,6 +100,10 @@ p {
 .new-note:hover {
   background: #087c65;
 }
+
+.page-note { margin-top: 8px; background: #185abd; }
+.page-note:hover { background: #134b99; }
+.page-note[hidden] { display: none; }
 
 .new-note:active {
   transform: translateY(1px);
@@ -359,54 +366,15 @@ p {
   margin: 0;
 }
 
-.modal__options {
-  display: grid;
-  gap: 14px;
-  margin-top: 2px;
-}
-
-.editor-group summary { color: #34434c; cursor: pointer; font-size: 15px; font-weight: 800; letter-spacing: 0; list-style: none; margin: 0 2px; padding: 8px 0; }
-.editor-group summary::-webkit-details-marker { display: none; }
-.editor-group summary::after { content: '+'; float: right; font-size: 20px; font-weight: 500; line-height: 16px; }
-.editor-group[open] summary::after { content: '−'; }
-.editor-group summary:focus-visible { outline: 2px solid #0d9276; outline-offset: 2px; }
-.editor-group__items { display: grid; gap: 7px; margin-top: 5px; }
-
+.modal__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .opt {
-  align-items: center;
-  background: #f7f9fa;
-  border: 1px solid #e2e7eb;
-  border-radius: 10px;
-  cursor: pointer;
-  display: flex;
-  gap: 12px;
-  padding: 10px 12px;
-  text-align: left;
-  transition: border-color 120ms ease, background 120ms ease;
+  align-items: center; background: #f7f9fa; border: 1px solid #e2e7eb;
+  border-radius: 10px; cursor: pointer; display: flex; flex-direction: column;
+  gap: 7px; justify-content: center; min-height: 76px; min-width: 0;
+  padding: 8px 4px; text-align: center;
 }
-
-.opt:hover {
-  background: #eef7f4;
-  border-color: #0d9276;
-}
-
-.opt__icon {
-  font-size: 19px;
-  line-height: 1;
-}
-
-.opt__text {
-  display: grid;
-  gap: 2px;
-}
-
-.opt__title {
-  color: #151b20;
-  font-size: 14px;
-  font-weight: 800;
-}
-
-.opt__desc {
-  color: #7a848c;
-  font-size: 11px;
-}
+.opt:hover { background: #eef7f4; border-color: #0d9276; }
+.opt[hidden] { display: none; }
+.opt:focus-visible { outline: 2px solid #0d9276; outline-offset: 2px; }
+.opt__icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #e4f2ef; color: #086653; font-size: 18px; font-weight: 800; }
+.opt__title { color: #151b20; font-size: 12px; font-weight: 750; overflow-wrap: anywhere; }

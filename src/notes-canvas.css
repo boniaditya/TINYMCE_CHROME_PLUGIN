@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-rows: auto 1fr; font: 14px system-ui; color: #18282f; }
+header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: white; border-bottom: 1px solid #dbe5e5; }
+h1 { font-size: 19px; margin: 0 auto 0 0; }
+button, input { font: inherit; padding: 7px 10px; border: 1px solid #b9cbcb; border-radius: 7px; background: white; color: inherit; }
+button { cursor: pointer; }
+#viewport { position: relative; overflow: hidden; background-color: #f2f7f7; background-image: radial-gradient(#a7c0c0 1px, transparent 1px); background-size: 24px 24px; cursor: grab; touch-action: none; }
+#viewport.panning { cursor: grabbing; user-select: none; }
+#plane { position: absolute; transform-origin: top left; }
+.pair { position: absolute; display: flex; align-items: center; width: 450px; }
+.card { width: 200px; padding: 12px; background: white; border: 1px solid #b9cbcb; border-radius: 10px; cursor: auto; overflow-wrap: anywhere; }
+.pair .card { position: absolute; top: 0; z-index: 1; }
+.pair .source { left: 234px; }
+.card-drag { float: right; cursor: grab; padding: 1px 5px; touch-action: none; }
+.sticky-card { width: max-content; min-width: 200px; }
+.sticky-card textarea { display: block; margin-top: 8px; min-width: 100px; min-height: 45px;
+  resize: both; background: #ffffff75; border: 1px solid #b9cbcb; border-radius: 5px; font: inherit; }
+.pair .connector { position: absolute; transform-origin: left center; pointer-events: none; }
+.source { background: #e3f2ee; }
+.source-image { display: block; width: 100%; height: 90px; object-fit: contain; border-radius: 5px; margin: 6px 0; }
+.source-image[hidden] { visibility: hidden; }
+.connector { flex: 0 0 34px; border-top: 2px solid #608882; }
+.kind { display: block; color: #4c6867; font-size: 12px; margin-bottom: 5px; }
+.excerpt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin: 6px 0 0; }
+a { color: #075f55; }
+#empty { margin: 22px; }

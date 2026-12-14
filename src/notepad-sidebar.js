@@ -8,6 +8,7 @@
   const NOTEPAD_BASE = "https://notepad.pw/";
   const NOTEPADCC_BASE = "https://notepad.cc/";
   const HOST_ID = "page-studio-notepad-sidebar";
+  const onNotesCanvas = location.protocol === "chrome-extension:" && location.pathname.endsWith("/notes-canvas.html");
   const WIDTH_KEY = "notepadSidebarWidth";
   const EXTENSION_RECONNECT_MESSAGE = "Notepad Library was updated. Reload this page to reconnect the sidebar.";
   const DEFAULT_WIDTH = 280;
@@ -55,10 +56,10 @@
       </button>
       <aside class="panel">
         <header class="head">
-          <div class="brand">
-            <span class="logo">📝</span>
+          <a class="brand" title="Notepad Library home">
+            <span class="logo" aria-hidden="true">📝</span>
             <strong>Notepad Library</strong>
-          </div>
+          </a>
           <div class="head__actions"><button class="settings" type="button" title="Settings" aria-label="Open settings">⚙</button><button class="collapse" type="button" title="Hide sidebar" aria-label="Hide sidebar">‹</button></div>
         </header>
         <button class="new-note" type="button">+ New Note</button>
@@ -70,6 +71,7 @@
             <button class="clear" type="button" hidden>Clear all</button>
           </div>
         </div>
+        <button class="canvas-shortcut" type="button">▦ Notes Canvas</button>
         <ul class="items"></ul>
         <div class="empty" hidden>No notes saved yet.</div>
         <section class="history" data-collapsed="false" aria-label="Direct link history">
@@ -97,25 +99,15 @@
           </div>
           <p class="modal__sub">Where do you want to write?</p>
           <div class="modal__options">
-            <details class="editor-group" open><summary>Online Notepads</summary><div class="editor-group__items">
-              <button class="opt" type="button" data-editor="notepad"><span class="opt__icon">🌐</span><span class="opt__text"><span class="opt__title">notepad.pw</span><span class="opt__desc">Open a fresh online notepad page</span></span></button>
-              <button class="opt" type="button" data-editor="notepadcc"><span class="opt__icon">🗒️</span><span class="opt__text"><span class="opt__title">notepad.cc</span><span class="opt__desc">Open a fresh notepad.cc page</span></span></button>
-            </div></details>
-            <details class="editor-group"><summary>Word Editor</summary><div class="editor-group__items">
-              <button class="opt" type="button" data-editor="word"><span class="opt__icon">W</span><span class="opt__text"><span class="opt__title">Word Document</span><span class="opt__desc">Edit .doc and .docx files offline</span></span></button>
-            </div></details>
-            <details class="editor-group"><summary>HTML &amp; Rich Text Editors</summary><div class="editor-group__items">
-              <button class="opt" type="button" data-editor="ckeditor"><span class="opt__icon">CK</span><span class="opt__text"><span class="opt__title">CKEditor</span><span class="opt__desc">Classic rich text editor</span></span></button>
-              <button class="opt" type="button" data-editor="tinymce"><span class="opt__icon">✍️</span><span class="opt__text"><span class="opt__title">TinyMCE</span><span class="opt__desc">Rich text editor with a toolbar</span></span></button>
-              <button class="opt" type="button" data-editor="tiptap"><span class="opt__icon">⚡</span><span class="opt__text"><span class="opt__title">Tiptap</span><span class="opt__desc">Minimal keyboard-first editor</span></span></button>
-            </div></details>
-            <details class="editor-group"><summary>Markdown Editors</summary><div class="editor-group__items">
-              <button class="opt" type="button" data-editor="milkdown"><span class="opt__icon">W</span><span class="opt__text"><span class="opt__title">Milkdown</span><span class="opt__desc">WYSIWYG Markdown editor</span></span></button>
-              <button class="opt" type="button" data-editor="markdown"><span class="opt__icon">MD</span><span class="opt__text"><span class="opt__title">Markdown</span><span class="opt__desc">Write with source and preview panes</span></span></button>
-            </div></details>
-            <details class="editor-group"><summary>Plain Text</summary><div class="editor-group__items">
-              <button class="opt" type="button" data-editor="plain"><span class="opt__icon">📝</span><span class="opt__text"><span class="opt__title">Plain Text</span><span class="opt__desc">A simple distraction-free notepad</span></span></button>
-            </div></details>
+              <button class="opt" type="button" data-editor="notepad" title="Open a fresh online notepad page"><span class="opt__icon" aria-hidden="true">🌐</span><span class="opt__text"><span class="opt__title">notepad.pw</span></span></button>
+              <button class="opt" type="button" data-editor="notepadcc" title="Open a fresh notepad.cc page"><span class="opt__icon" aria-hidden="true">🗒️</span><span class="opt__text"><span class="opt__title">notepad.cc</span></span></button>
+              <button class="opt" type="button" data-editor="word" title="Edit .doc and .docx files offline"><span class="opt__icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#185abd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v5h4 M9 11h6 M9 15h6 M9 19h4"/></svg></span><span class="opt__text"><span class="opt__title">Word Document</span></span></button>
+              <button class="opt" type="button" data-editor="ckeditor" title="Classic rich text editor"><span class="opt__icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#2365ad" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 4H4v16h16v-9 M10 15l1-4 7-7 3 3-7 7z M16 6l3 3"/></svg></span><span class="opt__text"><span class="opt__title">CKEditor</span></span></button>
+              <button class="opt" type="button" data-editor="tinymce" title="Rich text editor with a toolbar"><span class="opt__icon" aria-hidden="true">✍️</span><span class="opt__text"><span class="opt__title">TinyMCE</span></span></button>
+              <button class="opt" type="button" data-editor="tiptap" title="Minimal keyboard-first editor"><span class="opt__icon" aria-hidden="true">⚡</span><span class="opt__text"><span class="opt__title">Tiptap</span></span></button>
+              <button class="opt" type="button" data-editor="milkdown" title="WYSIWYG Markdown editor"><span class="opt__icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#087f75" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 3h8l3 5v13H5V8z M5 8h14 M8 3v5 M8 14c2-3 4 3 8 0"/></svg></span><span class="opt__text"><span class="opt__title">Milkdown</span></span></button>
+              <button class="opt" type="button" data-editor="markdown" title="Write with source and preview panes"><span class="opt__icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#44516b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 5h18v14H3z M6 14v-4l3 3 3-3v4 M16 10v5 M14 13l2 2 2-2"/></svg></span><span class="opt__text"><span class="opt__title">Markdown</span></span></button>
+              <button class="opt" type="button" data-editor="plain" title="A simple distraction-free notepad"><span class="opt__icon" aria-hidden="true">📝</span><span class="opt__text"><span class="opt__title">Plain Text</span></span></button>
           </div>
         </div>
       </div>
@@ -145,9 +137,37 @@
   const newFolderButton = shadow.querySelector(".new-folder");
 
   handle.addEventListener("click", () => setCollapsed(false));
+  const homeUrl = extensionUrl("src/notes.html");
+  if (homeUrl) {
+    const homeLink = shadow.querySelector(".brand");
+    homeLink.href = homeUrl;
+    const logoUrl = extensionUrl("icons/icon-32.png");
+    if (logoUrl && location.protocol === "chrome-extension:") {
+      const icon = document.createElement("img");
+      icon.src = logoUrl;
+      icon.alt = "";
+      icon.width = icon.height = 22;
+      homeLink.querySelector(".logo").replaceChildren(icon);
+    }
+    homeLink.addEventListener("click", (event) => {
+      if (location.protocol !== "chrome-extension:" || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      window.location.assign(homeUrl);
+    });
+    if (location.protocol !== "chrome-extension:") {
+      homeLink.target = "_blank";
+      homeLink.rel = "noopener noreferrer";
+    }
+  }
   collapseButton.addEventListener("click", () => setCollapsed(true));
   settingsButton.addEventListener("click", () => {
+    if (location.protocol === "chrome-extension:" && location.pathname.endsWith("/settings.html")) return;
     const url = extensionUrl("src/settings.html");
+    if (url) window.open(url, "_blank", "noopener");
+  });
+  shadow.querySelector(".canvas-shortcut").addEventListener("click", () => {
+    if (onNotesCanvas) return;
+    const url = extensionUrl("src/notes-canvas.html");
     if (url) window.open(url, "_blank", "noopener");
   });
   newNoteButton.addEventListener("click", () => { modal.hidden = false; });
@@ -170,11 +190,6 @@
       modal.hidden = true;
       chooseEditor(option.dataset.editor, wantsNewTab(event));
     }
-  });
-  modal.querySelectorAll(".editor-group").forEach((group) => {
-    group.addEventListener("toggle", () => {
-      if (group.open) modal.querySelectorAll(".editor-group").forEach((other) => { if (other !== group) other.open = false; });
-    });
   });
   clearButton.addEventListener("click", clearAll);
   document.addEventListener("keydown", (event) => {
@@ -414,7 +429,7 @@
       return;
     }
     const onExtensionPage = location.protocol === "chrome-extension:";
-    if (newTab || (isEditorNote(note) && !onExtensionPage)) {
+    if (newTab || onNotesCanvas || (isEditorNote(note) && !onExtensionPage)) {
       window.open(url, "_blank", "noopener");
       return;
     }
@@ -503,7 +518,7 @@
 
   async function deleteNote(id) {
     const settings = await getLocal(SETTINGS_KEY);
-    if (settings[SETTINGS_KEY]?.confirmDelete !== false && !window.confirm("Delete this note?")) return;
+    if (settings[SETTINGS_KEY]?.confirmDelete !== false && !await NotepadDialogs.confirm("Delete this note?", { title: "Delete note", acceptLabel: "Delete", danger: true })) return;
     notes = notes.filter((note) => note.id !== id);
     await save();
     renderList();
@@ -511,7 +526,7 @@
 
   async function clearAll() {
     const settings = await getLocal(SETTINGS_KEY);
-    if (settings[SETTINGS_KEY]?.confirmDelete !== false && !window.confirm("Delete all notes? This cannot be undone unless you have a backup.")) return;
+    if (settings[SETTINGS_KEY]?.confirmDelete !== false && !await NotepadDialogs.confirm("Delete all notes? This cannot be undone unless you have a backup.", { title: "Delete all notes", acceptLabel: "Delete all", danger: true })) return;
     notes = [];
     await save();
     renderList();
@@ -1175,7 +1190,9 @@
       }
       .head { display: flex; align-items: center; justify-content: space-between; }
       .head__actions { display: flex; gap: 6px; }
-      .brand { display: flex; align-items: center; gap: 8px; }
+      .brand { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+      .brand[href]:hover strong { text-decoration: underline; }
+      .brand:focus-visible { outline: 2px solid #0d9276; outline-offset: 3px; }
       .brand strong { font-size: 16px; }
       .logo {
         display: inline-flex; align-items: center; justify-content: center;
@@ -1188,6 +1205,11 @@
       }
       .collapse:hover, .settings:hover { background: #dce4e8; }
       .settings { font-size: 14px; }
+      .canvas-shortcut {
+        width: 100%; padding: 8px; border: 1px solid #cbd9d9;
+        border-radius: 8px; color: #075f55; background: #fff; cursor: pointer; font: inherit;
+      }
+      .canvas-shortcut:hover { background: #e3f2ee; }
       .new-note {
         border: 0; border-radius: 10px; background: #0d9276; color: #fff;
         font-weight: 800; min-height: 42px; cursor: pointer;
@@ -1444,24 +1466,17 @@
       }
       .modal__close:hover { background: #e6ebee; }
       .modal__sub { color: #5f6b74; font-size: 13px; margin: 0; }
-      .modal__options { display: grid; gap: 14px; margin-top: 4px; }
-      .editor-group summary { color: #34434c; cursor: pointer; font-size: 15px; font-weight: 800; letter-spacing: 0; list-style: none; margin: 0 2px; padding: 8px 0; }
-      .editor-group summary::-webkit-details-marker { display: none; }
-      .editor-group summary::after { content: '+'; float: right; font-size: 20px; font-weight: 500; line-height: 16px; }
-      .editor-group[open] summary::after { content: '−'; }
-      .editor-group summary:focus-visible { outline: 2px solid #0d9276; outline-offset: 2px; }
-      .editor-group__items { display: grid; gap: 7px; margin-top: 5px; }
+      .modal__options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
       .opt {
-        display: flex; align-items: center; gap: 12px; text-align: left;
-        background: #f7f9fa; border: 1px solid #e2e7eb; border-radius: 10px;
-        cursor: pointer; padding: 11px 13px;
-        transition: border-color 120ms ease, background 120ms ease;
+        align-items: center; background: #f7f9fa; border: 1px solid #e2e7eb;
+        border-radius: 10px; cursor: pointer; display: flex; flex-direction: column;
+        gap: 7px; justify-content: center; min-height: 76px; min-width: 0;
+        padding: 8px 4px; text-align: center;
       }
       .opt:hover { background: #eef7f4; border-color: #0d9276; }
-      .opt__icon { font-size: 20px; line-height: 1; }
-      .opt__text { display: grid; gap: 2px; }
-      .opt__title { color: #151b20; font-size: 14px; font-weight: 800; }
-      .opt__desc { color: #7a848c; font-size: 12px; }
+      .opt:focus-visible { outline: 2px solid #0d9276; outline-offset: 2px; }
+      .opt__icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #e4f2ef; color: #086653; font-size: 18px; font-weight: 800; }
+      .opt__title { color: #151b20; font-size: 12px; font-weight: 750; overflow-wrap: anywhere; }
     `;
   }
 })();

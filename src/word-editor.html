@@ -33,6 +33,7 @@
               <button type="button" data-format="docx">Word Document (.docx)</button>
               <button type="button" data-format="doc">Word 97–2003 (.doc)</button>
               <button type="button" data-format="html">Web Page (.html)</button>
+              <button type="button" data-format="pdf">PDF Document (.pdf)</button>
             </div>
           </div>
           <span id="saveState" class="word__save">Saved locally</span>
@@ -67,8 +68,38 @@
         <button type="button" data-command="justifyFull" title="Justify">▤</button>
         <button type="button" data-command="outdent" title="Decrease indent">⇤</button>
         <button type="button" data-command="indent" title="Increase indent">⇥</button>
-        <button type="button" data-command="insertOrderedList" title="Numbered list">1.</button>
+        <span class="word-numbered-menu">
+          <button id="numberedMenuButton" type="button" data-action="numbered-menu" title="Numbered list menu" aria-haspopup="menu" aria-expanded="false">1. <span aria-hidden="true">▾</span></button>
+          <span id="numberedMenu" class="word-numbered-menu__panel" role="menu" hidden>
+            <span class="word-numbered-menu__title">Numbering style</span>
+            <span class="word-numbered-menu__grid">
+              <button type="button" role="menuitem" data-numbered-style="decimal"><strong>1.</strong><span>Numbers</span></button>
+              <button type="button" role="menuitem" data-numbered-style="decimal-leading-zero"><strong>01.</strong><span>Zero padded</span></button>
+              <button type="button" role="menuitem" data-numbered-style="lower-alpha"><strong>a.</strong><span>Lowercase</span></button>
+              <button type="button" role="menuitem" data-numbered-style="upper-alpha"><strong>A.</strong><span>Uppercase</span></button>
+              <button type="button" role="menuitem" data-numbered-style="lower-roman"><strong>i.</strong><span>Roman lower</span></button>
+              <button type="button" role="menuitem" data-numbered-style="upper-roman"><strong>I.</strong><span>Roman upper</span></button>
+            </span>
+          </span>
+        </span>
         <button type="button" data-command="insertUnorderedList" title="Bulleted list">•</button>
+        <span class="word-checklist-menu">
+          <button id="checklistMenuButton" type="button" data-action="checklist-menu" title="Checklist menu" aria-haspopup="menu" aria-expanded="false">☑ <span aria-hidden="true">▾</span></button>
+          <span id="checklistMenu" class="word-checklist-menu__panel" role="menu" hidden>
+            <span class="word-checklist-menu__title">Checklist icon</span>
+            <span class="word-checklist-menu__grid">
+              <button type="button" role="menuitem" data-checklist-icon="check" title="Check boxes"><span class="checklist-icon-preview checklist-icon-preview--check">✓</span><span>Check</span></button>
+              <button type="button" role="menuitem" data-checklist-icon="square" title="Square boxes"><span class="checklist-icon-preview checklist-icon-preview--square">■</span><span>Square</span></button>
+              <button type="button" role="menuitem" data-checklist-icon="circle" title="Circle boxes"><span class="checklist-icon-preview checklist-icon-preview--circle">●</span><span>Circle</span></button>
+              <button type="button" role="menuitem" data-checklist-icon="diamond" title="Diamond boxes"><span class="checklist-icon-preview checklist-icon-preview--diamond">◆</span><span>Diamond</span></button>
+              <button type="button" role="menuitem" data-checklist-icon="star" title="Star boxes"><span class="checklist-icon-preview checklist-icon-preview--star">★</span><span>Star</span></button>
+              <button type="button" role="menuitem" data-checklist-icon="arrow" title="Arrow boxes"><span class="checklist-icon-preview checklist-icon-preview--arrow">➜</span><span>Arrow</span></button>
+            </span>
+            <span class="word-checklist-menu__divider"></span>
+            <button class="word-checklist-menu__text-option" type="button" role="menuitem" data-checklist-icon="check" data-checklist-completion="plain"><span aria-hidden="true">☑</span><span>Keep completed text</span></button>
+            <button class="word-checklist-menu__text-option" type="button" role="menuitem" data-checklist-icon="check" data-checklist-completion="strike"><span aria-hidden="true">☑</span><span><s>Strike completed text</s></span></button>
+          </span>
+        </span>
         <span class="format-toolbar__divider"></span>
         <button type="button" data-action="link" title="Insert link">Link</button>
         <button type="button" data-action="table" title="Insert table">Table</button>
@@ -108,6 +139,18 @@
           <article id="editor" class="native-editor" contenteditable="true" spellcheck="true" aria-label="Document editing area"><p>Start writing, or open a local Word document.</p></article>
         </section>
       </div>
+      <div id="renameTabDialog" class="rename-tab-dialog" role="dialog" aria-modal="true" aria-labelledby="renameTabTitle" hidden>
+        <button class="rename-tab-dialog__backdrop" type="button" data-rename-cancel aria-label="Cancel rename"></button>
+        <form id="renameTabForm" class="rename-tab-dialog__card">
+          <h2 id="renameTabTitle">Rename document tab</h2>
+          <label for="renameTabInput">Tab name</label>
+          <input id="renameTabInput" type="text" maxlength="120" autocomplete="off" required>
+          <div class="rename-tab-dialog__actions">
+            <button type="button" data-rename-cancel>Cancel</button>
+            <button class="primary" type="submit">Rename</button>
+          </div>
+        </form>
+      </div>
       <div id="cropDialog" class="crop-dialog" role="dialog" aria-modal="true" aria-labelledby="cropTitle" hidden>
         <div class="crop-dialog__backdrop" data-crop-close></div>
         <div class="crop-dialog__card">
@@ -126,7 +169,8 @@
     <script src="../vendor/docshift/docshift.min.js?v=0.0.73"></script>
     <script src="../vendor/jsdoc-word/docToText.js?v=1"></script>
     <script src="../vendor/jsdoc-word/textToDoc.js?v=1"></script>
-    <script src="notepad-sidebar.js?v=19.0"></script>
-    <script src="word-native-editor.js?v=19.0"></script>
+    <script src="app-dialogs.js"></script>
+    <script src="notepad-sidebar.js?v=29.0"></script>
+    <script src="word-native-editor.js?v=29.0"></script>
   </body>
 </html>

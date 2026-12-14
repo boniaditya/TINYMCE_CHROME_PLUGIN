@@ -327,15 +327,15 @@ function showTiptapToolbar(editor) {
 
   toolbarHost.querySelectorAll("button").forEach((button) => {
     button.addEventListener("mousedown", (event) => event.preventDefault());
-    button.addEventListener("click", () => {
+    button.addEventListener("click", async () => {
       const command = button.dataset.command;
       if (command === "createLink") {
-        const href = window.prompt("Link URL");
+        const href = await NotepadDialogs.prompt("Enter the destination for this link.", "https://", { title: "Insert link", inputLabel: "Link URL", acceptLabel: "Insert" });
         if (href !== null) editor.runCommand(command, href.trim());
         return;
       }
       if (command === "insertImage") {
-        const src = window.prompt("Image URL");
+        const src = await NotepadDialogs.prompt("Enter the image address.", "https://", { title: "Insert image", inputLabel: "Image URL", acceptLabel: "Insert" });
         if (src) editor.runCommand(command, src.trim());
         return;
       }

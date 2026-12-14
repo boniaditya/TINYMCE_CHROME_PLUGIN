@@ -487,3 +487,11 @@ body[data-editor="markdown"] .note {
     margin-left: 0;
   }
 }
+.writing-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 8px; }
+.writing-tools[hidden] { display: none; }
+.writing-tools output { flex: 1 1 220px; }
+.writing-tools summary, .writing-tools button { cursor: pointer; }
+.writing-tools [data-keys] { display: flex; flex-wrap: wrap; gap: 4px; max-width: 320px; }
+.writing-private { visibility: hidden; }
+body.writing-focus .note { max-width: none; }
+body.writing-focus #page-studio-notepad-sidebar { visibility: hidden; }

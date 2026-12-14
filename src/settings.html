@@ -44,6 +44,16 @@
         <input id="restoreBackupInput" type="file" accept="application/json,.json" hidden>
         <p id="backupStatus" class="status" aria-live="polite" hidden></p>
       </section>
+      <section class="card">
+        <h2>Google Drive automatic backup</h2>
+        <p>Back up your library now and once a day while Chrome is running. Download the JSON file from Drive to restore it here.</p>
+        <div class="button-row">
+          <button id="driveConnect" type="button">Connect Google Drive</button>
+          <button id="driveBackupNow" type="button" disabled>Back up now</button>
+          <button id="driveDisconnect" type="button" disabled>Disconnect</button>
+        </div>
+        <p id="driveStatus" class="status" role="status"></p>
+      </section>
       </div>
 
       <div id="extensionsPanel" class="settings-panel" role="tabpanel" aria-labelledby="extensionsTab" hidden>
@@ -64,6 +74,8 @@
       </div>
       <footer>Notepad Library <span id="versionLabel"></span></footer>
     </main>
-    <script src="settings.js?v=20.0"></script>
+    <script src="app-dialogs.js"></script>
+    <script src="notepad-sidebar.js"></script>
+    <script src="settings.js?v=31.0"></script>
   </body>
 </html>

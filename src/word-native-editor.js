@@ -14,6 +14,9 @@ const addTabButton = document.querySelector("#addTabButton");
 const moveTabsButton = document.querySelector("#moveTabsButton");
 const collapseTabsButton = document.querySelector("#collapseTabsButton");
 const tabContextMenu = document.querySelector("#tabContextMenu");
+const renameTabDialog = document.querySelector("#renameTabDialog");
+const renameTabForm = document.querySelector("#renameTabForm");
+const renameTabInput = document.querySelector("#renameTabInput");
 const exportButton = document.querySelector("#exportButton");
 const exportMenu = document.querySelector("#exportMenu");
 const saveState = document.querySelector("#saveState");
@@ -23,6 +26,10 @@ const formatToolbar = document.querySelector("#formatToolbar");
 const fontSizeSelect = document.querySelector("#fontSizeSelect");
 const textColor = document.querySelector("#textColor");
 const highlightColor = document.querySelector("#highlightColor");
+const numberedMenuButton = document.querySelector("#numberedMenuButton");
+const numberedMenu = document.querySelector("#numberedMenu");
+const checklistMenuButton = document.querySelector("#checklistMenuButton");
+const checklistMenu = document.querySelector("#checklistMenu");
 const imageTools = document.querySelector("#imageTools");
 const imageResizeHandle = document.querySelector("#imageResizeHandle");
 const cropDialog = document.querySelector("#cropDialog");
@@ -46,7 +53,8 @@ const state = {
   activeDocumentTabId: null,
   tabsPanelOpen: true,
   tabsPanelSide: "left",
-  contextTabId: null
+  contextTabId: null,
+  renameTabId: null
 };
 
 init();
@@ -55,9 +63,9 @@ async function init() {
   const requiredElements = {
     titleInput, fileInput, openButton, printButton, zoomSelect, settingsButton, tabsToggleButton,
     wordWorkspace, documentTabsPanel, documentTabsList, addTabButton, moveTabsButton,
-    collapseTabsButton, tabContextMenu, exportButton,
+    collapseTabsButton, tabContextMenu, renameTabDialog, renameTabForm, renameTabInput, exportButton,
     exportMenu, saveState, notice, editorElement, formatToolbar,
-    fontSizeSelect, textColor, highlightColor, imageTools, imageResizeHandle,
+    fontSizeSelect, textColor, highlightColor, numberedMenuButton, numberedMenu, checklistMenuButton, checklistMenu, imageTools, imageResizeHandle,
     cropDialog, cropCanvas, cropFrame, applyCropButton, ...cropInputs
   };
   const missingElements = Object.entries(requiredElements).filter(([, element]) => !element).map(([name]) => name);
@@ -89,6 +97,13 @@ async function init() {
 
   titleInput.addEventListener("input", scheduleSave);
   editorElement.addEventListener("input", scheduleSave);
+  editorElement.addEventListener("change", (event) => {
+    if (event.target.matches('.word-checklist input[type="checkbox"]')) {
+      event.target.toggleAttribute("checked", event.target.checked);
+      scheduleSave();
+    }
+  });
+  editorElement.addEventListener("keydown", handleChecklistKeydown);
   installFormattingToolbar();
   installImageEditing();
   openButton.addEventListener("click", () => fileInput.click());
@@ -99,14 +114,30 @@ async function init() {
   collapseTabsButton.addEventListener("click", collapseTabsPanel);
   addTabButton.addEventListener("click", addDocumentTab);
   tabContextMenu.addEventListener("click", handleTabContextAction);
+  renameTabForm.addEventListener("submit", submitTabRename);
+  renameTabDialog.addEventListener("click", (event) => {
+    if (event.target.closest("[data-rename-cancel]")) closeRenameTabDialog();
+  });
   document.addEventListener("click", closeTabContextMenu);
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeTabContextMenu(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!renameTabDialog.hidden) closeRenameTabDialog();
+    else closeTabContextMenu();
+  });
   renderDocumentTabs();
   zoomSelect.addEventListener("change", changeZoom);
   fileInput.addEventListener("change", importSelectedFile);
   exportButton.addEventListener("click", toggleExportMenu);
   exportMenu.addEventListener("click", exportSelectedFormat);
   document.addEventListener("click", closeExportMenuFromOutside);
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".word-checklist-menu")) closeChecklistMenu();
+    if (!event.target.closest(".word-numbered-menu")) closeNumberedMenu();
+  });
+  window.addEventListener("resize", positionChecklistMenu);
+  window.addEventListener("scroll", positionChecklistMenu, true);
+  window.addEventListener("resize", positionNumberedMenu);
+  window.addEventListener("scroll", positionNumberedMenu, true);
   window.addEventListener("beforeunload", saveNow);
   state.editor.focus();
 }
@@ -256,12 +287,30 @@ async function addDocumentTab() {
   state.editor.focus();
 }
 
-async function renameDocumentTab(id) {
+function renameDocumentTab(id) {
   const tab = state.documentTabs.find((item) => item.id === id);
   if (!tab) return;
-  const title = window.prompt("Rename document tab", tab.title)?.trim();
-  if (!title) return;
+  state.renameTabId = id;
+  renameTabInput.value = tab.title;
+  renameTabDialog.hidden = false;
+  window.requestAnimationFrame(() => {
+    renameTabInput.focus();
+    renameTabInput.select();
+  });
+}
+
+function closeRenameTabDialog() {
+  renameTabDialog.hidden = true;
+  state.renameTabId = null;
+}
+
+async function submitTabRename(event) {
+  event.preventDefault();
+  const tab = state.documentTabs.find((item) => item.id === state.renameTabId);
+  const title = renameTabInput.value.trim();
+  if (!tab || !title) return;
   tab.title = title;
+  closeRenameTabDialog();
   renderDocumentTabs();
   await saveNow();
 }
@@ -282,7 +331,7 @@ async function duplicateDocumentTab(id) {
 async function deleteDocumentTab(id) {
   if (state.documentTabs.length === 1) return showNotice("A document must keep at least one tab.", true);
   const tab = state.documentTabs.find((item) => item.id === id);
-  if (!tab || !window.confirm(`Delete “${tab.title}”?`)) return;
+  if (!tab || !await NotepadDialogs.confirm(`Delete “${tab.title}”?`, { title: "Delete document tab", acceptLabel: "Delete", danger: true })) return;
   const index = state.documentTabs.indexOf(tab);
   state.documentTabs.splice(index, 1);
   if (state.activeDocumentTabId === id) {
@@ -348,7 +397,7 @@ function positionImageControls() {
   imageResizeHandle.style.top = `${rect.bottom - 8}px`;
 }
 
-function handleImageToolClick(event) {
+async function handleImageToolClick(event) {
   const action = event.target.closest("[data-image-action]")?.dataset.imageAction;
   const image = state.selectedImage;
   if (!action || !image) return;
@@ -360,7 +409,7 @@ function handleImageToolClick(event) {
   } else if (action === "crop") {
     openCropDialog(image);
   } else if (action === "alt") {
-    const value = window.prompt("Describe this image", image.alt || "");
+    const value = await NotepadDialogs.prompt("Describe this image", image.alt || "", { title: "Image description", inputLabel: "Alternative text", acceptLabel: "Save" });
     if (value !== null) { image.alt = value.trim(); scheduleSave(); }
   } else if (action === "remove") {
     image.remove();
@@ -487,7 +536,13 @@ function handleToolbarClick(event) {
   const button = event.target.closest("button");
   if (!button) return;
   restoreSelection();
-  if (button.dataset.command) {
+  if (button.dataset.numberedStyle) {
+    insertNumberedList(button.dataset.numberedStyle);
+    closeNumberedMenu();
+  } else if (button.dataset.checklistIcon) {
+    insertWordChecklist(button.dataset.checklistIcon, button.dataset.checklistCompletion || "strike");
+    closeChecklistMenu();
+  } else if (button.dataset.command) {
     document.execCommand(button.dataset.command, false, null);
   } else {
     runToolbarAction(button.dataset.action);
@@ -508,10 +563,31 @@ function handleToolbarChange(event) {
   }
 }
 
-function runToolbarAction(action) {
-  if (action === "link") {
-    const url = window.prompt("Link URL", "https://");
-    if (url?.trim()) document.execCommand("createLink", false, url.trim());
+async function runToolbarAction(action) {
+  if (action === "numbered-menu") {
+    const opening = numberedMenu.hidden;
+    closeChecklistMenu();
+    numberedMenu.hidden = !opening;
+    numberedMenuButton.setAttribute("aria-expanded", String(opening));
+    if (opening) {
+      positionNumberedMenu();
+      numberedMenu.querySelector("[data-numbered-style]")?.focus({ preventScroll: true });
+    }
+  } else if (action === "checklist-menu") {
+    const opening = checklistMenu.hidden;
+    closeNumberedMenu();
+    checklistMenu.hidden = !opening;
+    checklistMenuButton.setAttribute("aria-expanded", String(opening));
+    if (opening) {
+      positionChecklistMenu();
+      checklistMenu.querySelector("[data-checklist-icon]")?.focus({ preventScroll: true });
+    }
+  } else if (action === "link") {
+    const url = await NotepadDialogs.prompt("Enter the destination for this link.", "https://", { title: "Insert link", inputLabel: "Link URL", acceptLabel: "Insert" });
+    if (url?.trim()) {
+      restoreSelection();
+      document.execCommand("createLink", false, url.trim());
+    }
   } else if (action === "table") {
     insertHtmlAtSelection(makeTableHtml(3, 3));
   } else if (action === "image") {
@@ -524,6 +600,143 @@ function runToolbarAction(action) {
     document.execCommand("removeFormat", false, null);
     document.execCommand("unlink", false, null);
   }
+}
+
+function closeNumberedMenu() {
+  numberedMenu.hidden = true;
+  numberedMenuButton.setAttribute("aria-expanded", "false");
+}
+
+function positionNumberedMenu() {
+  positionToolbarPopup(numberedMenu, numberedMenuButton, 286, 210);
+}
+
+function closeChecklistMenu() {
+  checklistMenu.hidden = true;
+  checklistMenuButton.setAttribute("aria-expanded", "false");
+}
+
+function positionChecklistMenu() {
+  positionToolbarPopup(checklistMenu, checklistMenuButton, 292, 260);
+}
+
+function positionToolbarPopup(menu, button, fallbackWidth, fallbackHeight) {
+  if (menu.hidden) return;
+  const buttonRect = button.getBoundingClientRect();
+  const menuWidth = menu.offsetWidth || fallbackWidth;
+  const menuHeight = menu.offsetHeight || fallbackHeight;
+  const gap = 7;
+  const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, buttonRect.left));
+  const below = buttonRect.bottom + gap;
+  const top = below + menuHeight <= window.innerHeight - 8
+    ? below
+    : Math.max(8, buttonRect.top - menuHeight - gap);
+  menu.style.left = `${left}px`;
+  menu.style.top = `${top}px`;
+}
+
+function insertNumberedList(style) {
+  const supportedStyles = new Set(["decimal", "decimal-leading-zero", "lower-alpha", "upper-alpha", "lower-roman", "upper-roman"]);
+  const safeStyle = supportedStyles.has(style) ? style : "decimal";
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  const selectedLists = range
+    ? Array.from(editorElement.querySelectorAll("ol")).filter((list) => {
+      try { return range.intersectsNode(list); } catch { return false; }
+    })
+    : [];
+  const anchorNode = selection?.anchorNode;
+  const anchorElement = anchorNode?.nodeType === Node.ELEMENT_NODE ? anchorNode : anchorNode?.parentElement;
+  const currentList = anchorElement?.closest("ol");
+  if (currentList && editorElement.contains(currentList) && !selectedLists.includes(currentList)) selectedLists.push(currentList);
+  if (selectedLists.length) {
+    selectedLists.forEach((list) => {
+      list.style.listStyleType = safeStyle;
+      list.dataset.numberedStyle = safeStyle;
+    });
+    scheduleSave();
+    rememberSelection();
+    return;
+  }
+  const selectedText = selection?.rangeCount ? selection.toString().trim() : "";
+  const items = selectedText
+    ? selectedText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+    : ["List item"];
+  const marker = `numbered-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const itemHtml = items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
+  insertHtmlAtSelection(`<ol style="list-style-type:${safeStyle}" data-numbered-style="${safeStyle}" data-new-numbered="${marker}">${itemHtml}</ol><p><br></p>`);
+  const list = editorElement.querySelector(`[data-new-numbered="${marker}"]`);
+  list?.removeAttribute("data-new-numbered");
+  const firstItem = list?.querySelector("li");
+  if (firstItem) {
+    const itemRange = document.createRange();
+    itemRange.selectNodeContents(firstItem);
+    if (selectedText) itemRange.collapse(false);
+    selection?.removeAllRanges();
+    selection?.addRange(itemRange);
+    rememberSelection();
+  }
+}
+
+function insertWordChecklist(icon, completion) {
+  const supportedIcons = new Set(["check", "square", "circle", "diamond", "star", "arrow"]);
+  const safeIcon = supportedIcons.has(icon) ? icon : "check";
+  const className = completion === "plain" ? "word-checklist" : "word-checklist word-checklist--strike";
+  const selection = window.getSelection();
+  const selectedText = selection?.rangeCount ? selection.toString().trim() : "";
+  const items = selectedText
+    ? selectedText.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+    : ["Checklist item"];
+  const marker = `checklist-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  const itemHtml = items.map((item) => `<li><label><input type="checkbox" contenteditable="false"><span>${escapeHtml(item)}</span></label></li>`).join("");
+  insertHtmlAtSelection(`<ul class="${className}" data-checklist-icon="${safeIcon}" data-new-checklist="${marker}">${itemHtml}</ul><p><br></p>`);
+  const checklist = editorElement.querySelector(`[data-new-checklist="${marker}"]`);
+  checklist?.removeAttribute("data-new-checklist");
+  const firstText = checklist?.querySelector("li span");
+  if (firstText) {
+    const range = document.createRange();
+    range.selectNodeContents(firstText);
+    if (selectedText) range.collapse(false);
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    rememberSelection();
+  }
+}
+
+function handleChecklistKeydown(event) {
+  const anchor = window.getSelection()?.anchorNode;
+  const anchorElement = anchor?.nodeType === Node.ELEMENT_NODE ? anchor : anchor?.parentElement;
+  const item = anchorElement?.closest(".word-checklist li");
+  if (!item || event.shiftKey || event.key !== "Enter") return;
+  event.preventDefault();
+  const checklist = item.closest(".word-checklist");
+  const text = item.querySelector("span")?.textContent.trim() || "";
+
+  if (!text) {
+    const paragraph = document.createElement("p");
+    paragraph.append(document.createElement("br"));
+    checklist.after(paragraph);
+    item.remove();
+    if (!checklist.children.length) checklist.remove();
+    placeCaretAtStart(paragraph);
+  } else {
+    const nextItem = document.createElement("li");
+    nextItem.innerHTML = '<label><input type="checkbox" contenteditable="false"><span><br></span></label>';
+    item.after(nextItem);
+    placeCaretAtStart(nextItem.querySelector("span"));
+  }
+  rememberSelection();
+  scheduleSave();
+}
+
+function placeCaretAtStart(element) {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  range.collapse(true);
+  const selection = window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  editorElement.focus();
 }
 
 function makeTableHtml(rows, columns) {
@@ -647,7 +860,17 @@ async function importSelectedFile() {
 
 function sanitizeImportedHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html), "text/html");
-  parsed.querySelectorAll("script, style, iframe, object, embed, form, input, button, meta, link").forEach((node) => node.remove());
+  parsed.querySelectorAll("script, style, iframe, object, embed, form, button, meta, link").forEach((node) => node.remove());
+  parsed.querySelectorAll("input").forEach((input) => {
+    if (input.type !== "checkbox" || !input.closest(".word-checklist")) input.remove();
+    else {
+      const checked = input.checked || input.hasAttribute("checked");
+      [...input.attributes].forEach((attribute) => input.removeAttribute(attribute.name));
+      input.type = "checkbox";
+      if (checked) input.setAttribute("checked", "");
+      input.setAttribute("contenteditable", "false");
+    }
+  });
   parsed.querySelectorAll("*").forEach((node) => {
     for (const attribute of [...node.attributes]) {
       const name = attribute.name.toLowerCase();
@@ -720,10 +943,18 @@ async function exportSelectedFormat(event) {
   const format = event.target.closest("[data-format]")?.dataset.format;
   if (!format) return;
   closeExportMenu();
-  setBusy(true, `Preparing .${format}…`);
   try {
     await saveNow();
-    const html = state.editor.getData();
+    const scope = await NotepadDialogs.choose("Should this export include every document tab or only the tab currently open?", {
+      title: "Choose tabs to export",
+      acceptLabel: "All tabs",
+      alternateLabel: "Current tab",
+      cancelLabel: "Cancel"
+    });
+    if (!scope) return;
+    setBusy(true, `Preparing .${format}…`);
+    captureActiveTabContent();
+    const html = buildExportHtml(scope === "accept");
     const name = safeFilename(titleInput.value || "Untitled document");
     if (format === "docx") {
       if (!window.docshift?.toDocx) throw new Error("docx-exporter-unavailable");
@@ -731,9 +962,13 @@ async function exportSelectedFormat(event) {
     } else if (format === "doc") {
       if (typeof window.textToDoc !== "function") throw new Error("doc-exporter-unavailable");
       downloadBlob(new Blob([window.textToDoc(htmlToLegacyModel(html))], { type: "application/msword" }), `${name}.doc`);
-    } else {
+    } else if (format === "html") {
       const documentHtml = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(titleInput.value)}</title></head><body>${html}</body></html>`;
       downloadBlob(new Blob([documentHtml], { type: "text/html;charset=utf-8" }), `${name}.html`);
+    } else if (format === "pdf") {
+      await openPdfPrintDialog(html, titleInput.value || "Untitled document");
+      showNotice("PDF export is ready. Choose “Save as PDF” in the print dialog.");
+      return;
     }
     showNotice(`Exported ${name}.${format}`);
   } catch (error) {
@@ -742,6 +977,49 @@ async function exportSelectedFormat(event) {
   } finally {
     setBusy(false);
   }
+}
+
+function buildExportHtml(includeAllTabs) {
+  if (!includeAllTabs) return activeDocumentTab().content;
+  return state.documentTabs.map((tab, index) => `
+    <section class="exported-tab${index ? " exported-tab--break" : ""}">
+      <h1 class="exported-tab__title">${escapeHtml(tab.title)}</h1>
+      ${tab.content || "<p></p>"}
+    </section>
+  `).join("");
+}
+
+async function openPdfPrintDialog(html, title) {
+  const frame = document.createElement("iframe");
+  frame.className = "pdf-print-frame";
+  frame.setAttribute("aria-hidden", "true");
+  const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+  frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
+    @page { size: A4; margin: 18mm; }
+    * { box-sizing: border-box; }
+    body { color: #111; font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.5; margin: 0; }
+    h1, h2, h3, h4, h5, h6 { break-after: avoid; line-height: 1.2; }
+    .exported-tab--break { break-before: page; }
+    .exported-tab__title { border-bottom: 1px solid #ccd3d9; font-size: 20pt; margin: 0 0 18pt; padding-bottom: 8pt; }
+    img { height: auto; max-width: 100%; }
+    table { border-collapse: collapse; max-width: 100%; width: 100%; }
+    th, td { border: 1px solid #777; padding: 5pt; vertical-align: top; }
+    .page-break { break-after: page; display: block; }
+    .word-checklist { list-style: none; padding-left: 0; }
+    .word-checklist label { align-items: flex-start; display: flex; gap: 6pt; }
+    .word-checklist input { margin-top: 3pt; }
+    .word-checklist--strike input:checked + span { color: #666; text-decoration: line-through; }
+  </style></head><body>${html}</body></html>`;
+  document.body.append(frame);
+  await loaded;
+  const printDocument = frame.contentDocument;
+  await Promise.all(Array.from(printDocument.images).map((image) => image.complete
+    ? Promise.resolve()
+    : new Promise((resolve) => { image.addEventListener("load", resolve, { once: true }); image.addEventListener("error", resolve, { once: true }); })));
+  frame.contentWindow.addEventListener("afterprint", () => frame.remove(), { once: true });
+  frame.contentWindow.focus();
+  frame.contentWindow.print();
+  window.setTimeout(() => frame.remove(), 120000);
 }
 
 function htmlToLegacyModel(html) {

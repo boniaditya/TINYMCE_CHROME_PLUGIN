@@ -23,6 +23,9 @@
         <span class="new-note__icon" aria-hidden="true">+</span>
         <span>New Note</span>
       </button>
+      <button id="pageNoteButton" class="new-note page-note" type="button" hidden>Page Note</button>
+      <p id="pageNoteStatus" role="status" hidden></p>
+      <button id="openCanvas" class="link-button" type="button">Open Notes Canvas</button>
 
       <section class="backup" aria-label="Backup and restore">
         <input id="restoreBackupInput" type="file" accept=".json,application/json" hidden>
@@ -34,9 +37,15 @@
       <section class="list" aria-label="Saved notes">
         <div class="list__head">
           <span id="listTitle">Recent notes</span>
+          <button id="calendarNotesToggle" class="link-button" type="button" aria-pressed="false">Calendar Notes</button>
           <button id="clearAllButton" class="link-button" type="button" hidden>Clear all</button>
         </div>
 
+        <div id="calendarNotesFilters" hidden>
+          <label>Title <input id="calendarNoteTitle" type="search"></label>
+          <label>Note date <input id="calendarNoteDate" type="date"></label>
+          <p id="calendarNotesEmpty" role="status" hidden>No matching calendar notes.</p>
+        </div>
         <ul id="noteList" class="note-items"></ul>
 
         <div id="emptyState" class="empty">
@@ -56,28 +65,19 @@
         </div>
         <p class="modal__sub">Where do you want to write?</p>
         <div class="modal__options">
-          <details class="editor-group" open><summary>Online Notepads</summary><div class="editor-group__items">
-            <button class="opt" type="button" data-editor="notepad"><span class="opt__icon">🌐</span><span class="opt__text"><span class="opt__title">notepad.pw</span><span class="opt__desc">Open a fresh online notepad page</span></span></button>
-            <button class="opt" type="button" data-editor="notepadcc"><span class="opt__icon">🗒️</span><span class="opt__text"><span class="opt__title">notepad.cc</span><span class="opt__desc">Open a fresh notepad.cc page</span></span></button>
-          </div></details>
-          <details class="editor-group"><summary>Word Editor</summary><div class="editor-group__items">
-            <button class="opt" type="button" data-editor="word"><span class="opt__icon">W</span><span class="opt__text"><span class="opt__title">Word Document</span><span class="opt__desc">Edit .doc and .docx files offline</span></span></button>
-          </div></details>
-          <details class="editor-group"><summary>HTML &amp; Rich Text Editors</summary><div class="editor-group__items">
-            <button class="opt" type="button" data-editor="ckeditor"><span class="opt__icon">CK</span><span class="opt__text"><span class="opt__title">CKEditor</span><span class="opt__desc">Classic rich text editor</span></span></button>
-            <button class="opt" type="button" data-editor="tinymce"><span class="opt__icon">✍️</span><span class="opt__text"><span class="opt__title">TinyMCE</span><span class="opt__desc">Rich text editor with a toolbar</span></span></button>
-            <button class="opt" type="button" data-editor="tiptap"><span class="opt__icon">⚡</span><span class="opt__text"><span class="opt__title">Tiptap</span><span class="opt__desc">Minimal keyboard-first editor</span></span></button>
-          </div></details>
-          <details class="editor-group"><summary>Markdown Editors</summary><div class="editor-group__items">
-            <button class="opt" type="button" data-editor="milkdown"><span class="opt__icon">W</span><span class="opt__text"><span class="opt__title">Milkdown</span><span class="opt__desc">WYSIWYG Markdown editor</span></span></button>
-            <button class="opt" type="button" data-editor="markdown"><span class="opt__icon">MD</span><span class="opt__text"><span class="opt__title">Markdown</span><span class="opt__desc">Write with source and preview panes</span></span></button>
-          </div></details>
-          <details class="editor-group"><summary>Plain Text</summary><div class="editor-group__items">
-            <button class="opt" type="button" data-editor="plain"><span class="opt__icon">📝</span><span class="opt__text"><span class="opt__title">Plain Text</span><span class="opt__desc">A simple distraction-free notepad</span></span></button>
-          </div></details>
+            <button class="opt" type="button" data-editor="notepad" title="Open a fresh online notepad page"><span class="opt__icon" aria-hidden="true">🌐</span><span class="opt__text"><span class="opt__title">notepad.pw</span></span></button>
+            <button class="opt" type="button" data-editor="notepadcc" title="Open a fresh notepad.cc page"><span class="opt__icon" aria-hidden="true">🗒️</span><span class="opt__text"><span class="opt__title">notepad.cc</span></span></button>
+            <button class="opt" type="button" data-editor="word" title="Edit .doc and .docx files offline"><span class="opt__icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#185abd" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 2h8l4 4v16H6z M14 2v5h4 M9 11h6 M9 15h6 M9 19h4"/></svg></span><span class="opt__text"><span class="opt__title">Word Document</span></span></button>
+            <button class="opt" type="button" data-editor="ckeditor" title="Classic rich text editor"><span class="opt__icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#2365ad" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 4H4v16h16v-9 M10 15l1-4 7-7 3 3-7 7z M16 6l3 3"/></svg></span><span class="opt__text"><span class="opt__title">CKEditor</span></span></button>
+            <button class="opt" type="button" data-editor="tinymce" title="Rich text editor with a toolbar"><span class="opt__icon" aria-hidden="true">✍️</span><span class="opt__text"><span class="opt__title">TinyMCE</span></span></button>
+            <button class="opt" type="button" data-editor="tiptap" title="Minimal keyboard-first editor"><span class="opt__icon" aria-hidden="true">⚡</span><span class="opt__text"><span class="opt__title">Tiptap</span></span></button>
+            <button class="opt" type="button" data-editor="milkdown" title="WYSIWYG Markdown editor"><span class="opt__icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#087f75" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M8 3h8l3 5v13H5V8z M5 8h14 M8 3v5 M8 14c2-3 4 3 8 0"/></svg></span><span class="opt__text"><span class="opt__title">Milkdown</span></span></button>
+            <button class="opt" type="button" data-editor="markdown" title="Write with source and preview panes"><span class="opt__icon" aria-hidden="true"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#44516b" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 5h18v14H3z M6 14v-4l3 3 3-3v4 M16 10v5 M14 13l2 2 2-2"/></svg></span><span class="opt__text"><span class="opt__title">Markdown</span></span></button>
+            <button class="opt" type="button" data-editor="plain" title="A simple distraction-free notepad"><span class="opt__icon" aria-hidden="true">📝</span><span class="opt__text"><span class="opt__title">Plain Text</span></span></button>
         </div>
       </div>
     </div>
+    <script src="app-dialogs.js"></script>
     <script src="notes.js"></script>
   </body>
 </html>

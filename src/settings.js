@@ -11,6 +11,14 @@ const backupStatus = document.querySelector("#backupStatus");
 const exportButton = document.querySelector("#exportBackupButton");
 const restoreButton = document.querySelector("#restoreBackupButton");
 const restoreInput = document.querySelector("#restoreBackupInput");
+const driveKey = "notepadDriveBackup";
+const driveButtons = {
+  connect: document.querySelector("#driveConnect"),
+  backup: document.querySelector("#driveBackupNow"),
+  disconnect: document.querySelector("#driveDisconnect")
+};
+const driveStatus = document.querySelector("#driveStatus");
+let driveBusy = false;
 
 init();
 
@@ -22,8 +30,46 @@ async function init() {
   restoreButton.addEventListener("click", () => restoreInput.click());
   restoreInput.addEventListener("change", restoreFullBackup);
   initTabs();
+  for (const [action, button] of Object.entries(driveButtons)) {
+    button.addEventListener("click", () => changeDriveBackup(action));
+  }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes[driveKey] && !driveBusy) renderDriveBackup();
+  });
+  await renderDriveBackup();
   Object.values(controls).forEach((control) => control.addEventListener("change", saveSettings));
   await loadSettings();
+}
+
+async function renderDriveBackup(error) {
+  const { [driveKey]: settings } = await chrome.storage.local.get(driveKey);
+  const configured = Boolean(chrome.runtime.getManifest().oauth2?.client_id);
+  driveButtons.connect.disabled = driveBusy || !configured;
+  driveButtons.backup.disabled = driveBusy || !settings?.enabled || !configured;
+  driveButtons.disconnect.disabled = driveBusy || !settings?.enabled;
+  driveButtons.connect.textContent = settings?.enabled ? "Reconnect Google Drive" : "Connect Google Drive";
+  driveStatus.textContent = error || (!configured
+    ? "Setup required. Register an OAuth client for this extension using the README instructions."
+    : settings?.enabled
+      ? `Automatic backup enabled. Last successful backup: ${new Date(settings.lastSuccess).toLocaleString()}.${settings.error ? " " + settings.error : ""}`
+      : "Google Drive is disconnected.");
+}
+
+async function changeDriveBackup(action) {
+  if (driveBusy) return;
+  driveBusy = true;
+  Object.values(driveButtons).forEach((button) => { button.disabled = true; });
+  driveStatus.textContent = action === "disconnect" ? "Disconnecting…" : "Preparing Google Drive backup…";
+  let error;
+  try {
+    const response = await chrome.runtime.sendMessage({ driveBackup: action });
+    if (!response?.ok) error = response?.error || "Google Drive backup did not complete.";
+  } catch {
+    error = "Could not reach the backup service. Try reloading the extension.";
+  } finally {
+    driveBusy = false;
+    await renderDriveBackup(error);
+  }
 }
 
 function initTabs() {
@@ -72,7 +118,7 @@ async function saveSettings() {
 }
 
 async function resetSettings() {
-  if (!window.confirm("Reset preferences to their defaults? Your notes will not be changed.")) return;
+  if (!await NotepadDialogs.confirm("Reset preferences to their defaults? Your notes will not be changed.", { title: "Reset preferences", acceptLabel: "Reset", danger: true })) return;
   await chrome.storage.local.set({ [SETTINGS_KEY]: { ...DEFAULTS } });
   await loadSettings();
   saveStatus.textContent = "Settings reset.";
@@ -104,7 +150,7 @@ async function restoreFullBackup() {
     if (backup?.format !== "notepad-library-backup" || backup.schemaVersion !== 1 || !backup.data || Array.isArray(backup.data)) throw new Error("invalid");
     if (backup.checksum && await sha256(JSON.stringify(backup.data)) !== backup.checksum) throw new Error("checksum");
     const notes = Array.isArray(backup.data.notepadHistory) ? backup.data.notepadHistory.length : 0;
-    if (!window.confirm(`Restore ${notes} notes? This replaces all data currently stored in Notepad Library.`)) return showBackup("Restore cancelled.");
+    if (!await NotepadDialogs.confirm(`Restore ${notes} notes? This replaces all data currently stored in Notepad Library.`, { title: "Restore backup", acceptLabel: "Restore", danger: true })) return showBackup("Restore cancelled.");
     const safeData = Object.fromEntries(Object.entries(backup.data).filter(([key]) => !["__proto__", "prototype", "constructor"].includes(key)));
     await chrome.storage.local.clear();
     if (Object.keys(safeData).length) await chrome.storage.local.set(safeData);
